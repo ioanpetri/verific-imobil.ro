@@ -1,15 +1,19 @@
 {
   "name": "verific-imobil",
-  "version": "2.3.0",
+  "version": "4.6.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "node --test tests/*.mjs"
   },
   "dependencies": {
-    "next": "15.5.12",
-    "react": "19.1.1",
-    "react-dom": "19.1.1"
+    "@fontsource-variable/dm-sans": "^6.0.0",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "cheerio": "^1.1.2",
+    "next": "^15.5.31",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
