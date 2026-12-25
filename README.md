@@ -1,19 +1,50 @@
-# Verific Imobil 4.6 – Cluj-Napoca
+# Verific Imobil v2.1
 
-## Instalare
-Folosește un proiect Next.js separat sau o ramură de previzualizare. Pune conținutul arhivei la rădăcina proiectului, cu package.json alături de app și public. Dacă proiectul anterior era un export static, elimină din setările de previzualizare directorul de ieșire static și comenzile personalizate de compilare. Folosește Node 22 actualizat, npm ci, npm test, npm run build, npm start. Pe Vercel folosește presetul Next.js. Verifică raportul în Preview înainte de a publica. Nu comite chei sau date confidențiale.
+Next.js property-listing analysis app using OpenAI `gpt-4o-mini`.
 
-## Formular
-Linkul rămâne vizibil după un import nereușit. La completarea descrierii se trimite numai textul pentru analiză. Butonul de revenire permite o nouă încercare prin link.
+## Setup
 
-## Ce funcționează implicit
-Textul trebuie să indice Cluj-Napoca sau un cartier, camerele și suprafața utilă. Include prețul în EUR pentru calculul pe m². O singură suprafață neetichetată poate fi dedusă, verifică această valoare. Analiza combină extragerea prin reguli și subscoruri din arhiva v3.12. Pragurile sunt 60% pe criteriu și 70% din ponderi pentru locuință. Structura are doar semnale de verificat. Nu sunt reproduse notele generate anterior de AI, previziunile sau scorurile de investiție. Calibrarea publică veche este dezactivată, /calibrare redirecționează spre pagina principală.
+1. `npm install`
+2. Copy `.env.example` to `.env.local` and add your own OpenAI API key.
+3. `npm run dev`
+4. Open http://localhost:3000
 
-## Surse și variabile pe server
-- MARKET_OFFERS_JSON este un tablou JSON privat pentru un lot mic de oferte autorizate. În lipsă se citește app/data/offers.json, livrat gol. Nu publica datele într-un depozit public. Pentru volume mari conectează authorizedRows din app/api/analyze/route.js la fluxul partenerului. Actualizează setul și redeploy după schimbarea variabilelor. Nu există sincronizare automată cu furnizori externi.
-- Fiecare obiect necesită licensed (true doar după confirmarea drepturilor de prelucrare și afișare), source (nume public), propertyId (identificator unic pe locuință între surse), url (HTTPS unic pe cale, fără dependență de parametri), city (Cluj-Napoca), micro (subzona exactă), rooms (număr), area (m² utili), price (număr EUR cerut), period (pre1978, 1978-1991, 1992-2005, 2006-2012 sau 2013+), published (AAAA-LL-ZZ), description (text autorizat fără date personale, necesar pentru evaluările pornite din text și pentru import direct din lot). Folosește numai oferte de vânzare deduplicate și controlate pentru anomalii. Republicările cu descriere schimbată pot scăpa verificării după text.
-- AUTHORIZED_LISTING_DOMAINS este opțională pentru citirea directă a paginilor HTML. Specifică domeniile fără www separate prin virgulă numai dacă există drept de acces automat. Lista tehnică permisă se află în route.js. Implicit accesul extern este oprit. Linkurile din lot cu descriere funcționează și fără această variabilă. Paginile dinamice, redirecționările și portalurile restricționate pot necesita lipirea textului.
-- OPENAI_API_KEY este opțională. Activează extragerea unor citate prin OpenAI. OPENAI_MODEL selectează modelul. Confirmă că ai dreptul să trimiți conținutul înainte de activare. Nu pune cheile în NEXT_PUBLIC.
+## Deploy
 
-## Limite înainte de lansare
-Fără 5 oferte eligibile se afișează doar suprafața înmulțită cu indicele istoric din arhiva v3.12 (Imobiliare.ro, septembrie 2026, nereverificat independent). Confirmă sursa și dreptul de afișare înainte de utilizare comercială. Cu minimum 5 oferte se calculează mediana prețurilor pe m² înmulțită cu suprafața. Sunt necesare subzona și anul. Intervalul este descriptiv. Nu există validare pe eșantion independent sau ajustări calibrate. Verifică extragerea pe anunțuri reale autorizate, inclusiv negațiile și costurile separate. Completează termenii, informațiile despre operator și politica datelor. Limitarea actuală este locală pe instanță. Configurează protecție de trafic la nivel de platformă înainte de deschiderea publică. Rapoartele se pierd la reîncărcare.
+Push the project files to GitHub, connect the repository to Vercel, and set `OPENAI_API_KEY` as a **Production** environment variable. Do not commit your actual API key.
+
+## Important limitations
+
+The report is indicative, not a technical inspection, legal verification or independent market valuation. Some listing sites block automated fetching; use manual description instead.
+
+## Export note
+
+This package is a **reconstructed v2.1 source export** based on the application design, not a byte-for-byte retrieval of the Vercel deployment. Vercel source-file retrieval was blocked by a permissions error.
+
+
+## Interfata v2.2
+
+Include bar chart pentru scorurile celor opt criterii, donut chart pentru acoperirea datelor si distributia tipurilor de dovezi. Graficele sunt implementate in React/CSS fara dependinte suplimentare. Backend-ul de evaluare este cel din v2.1; algoritmul Python de imputare pentru date lipsa nu este integrat in aceasta versiune.
+
+
+## Sprint v2.3 — grafice React conectate la API
+
+`app/components/PropertyCharts.jsx` conține cele trei componente vizuale. `app/page.jsx` le alimentează din răspunsul `POST /api/analyze`. Bar chart-ul afișează cele opt scoruri; donut-urile afișează acoperirea API și proveniența datelor. Niciun grafic nu inventează scoruri lipsă.
+
+### Publicare în GitHub
+
+1. Extrage ZIP-ul și copiază **conținutul** folderului `verific-imobil-export` în rădăcina unui checkout local al `https://github.com/ioanpetri/verific-imobil.ro`.
+2. Verifică diferențele cu `git status` și `git diff`. Nu suprascrie fișierele existente fără revizuire.
+3. Rulează `npm install` și `npm run build`.
+4. Rulează `git add app/page.jsx app/components/PropertyCharts.jsx package.json README.md SPRINT-v2.3.md`.
+5. Rulează `git commit -m "feat(ui): add API-connected property evaluation charts (sprint v2.3)"`.
+6. Rulează `git push origin main` (sau ramura principală reală a repository-ului).
+
+Nu adăuga `.env.local` sau cheia `OPENAI_API_KEY` în Git.
+
+## Actualizare v3.2.1 — date numerice publice
+Vezi `SPRINT-v3.2.1.md`. Include agregate ANEVAR, Market360, Castela si Imobiliare.ro si campul `marketCalibration` in API. Aceste repere sunt context, nu comparabile individuale sau model statistic antrenat.
+
+## Actualizare v3.3.1 — evaluare de piata
+
+Vezi `SPRINT-v3.3.1.md`. Indicatorii si graficul sunt conectati la `priceEstimate` din API. Punctele istorice folosesc valorile deja consemnate in proiect (iulie 2026: 3306 EUR/mp; septembrie 2026: 3316 EUR/mp), fara verificare independenta noua in acest sprint. Scenariile sunt explicit ipotetice.
