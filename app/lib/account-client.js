@@ -1,21 +1,16 @@
-import {createAuthClient} from 'better-auth/client';
-import {fromRow} from './account-model.js';
-const client=createAuthClient();
-export function accountClient(){return client}
-export async function accountStatus(){try{const r=await fetch('/api/account?kind=status',{cache:'no-store'});return r.ok&&(await r.json()).configured===true}catch{return false}}
-export function accountChanged(){if(typeof window==='undefined')return;window.dispatchEvent(new Event('vi-account-changed'));try{localStorage.setItem('vi-auth-change',crypto.randomUUID())}catch{}}
-async function request(owner,query,body){
- const r=await fetch('/api/account'+(query?'?'+new URLSearchParams(query):''),{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:{'X-VI-Account':owner,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
- if(!r.ok)throw Error('Istoric indisponibil.');return r.json();
-}
-export const listReports=(_,owner,offset=0,size=40)=>request(owner,{kind:'reports',offset,size});
-export const listComparisons=(_,owner,offset=0,size=40)=>request(owner,{kind:'comparisons',offset,size});
-export const fetchReport=async(_,owner,id)=>fromRow(await request(owner,{kind:'report',id}));
-export const storeReport=(_,owner,entry)=>request(owner,null,{action:'saveReport',entry});
-export const storeComparison=(_,owner,entries)=>request(owner,null,{action:'saveComparison',ids:entries.map(x=>x.id)});
-export const deleteReport=(_,owner,id)=>request(owner,null,{action:'deleteReport',id});
-export const deleteComparison=(_,owner,id)=>request(owner,null,{action:'deleteComparison',id});
-export async function recoveryAction(body,owner){
- const r=await fetch('/api/recovery',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',...(owner?{'X-VI-Account':owner}:{})},body:JSON.stringify(body)});
- const data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.message||'Operațiunea nu a putut fi finalizată.');return data;
-}
+import {createClient} from '@supabase/supabase-js';
+import {toRow,fromRow,comparisonSignature} from './account-model.js';
+const url=process.env.NEXT_PUBLIC_SUPABASE_URL||'';
+const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||'';
+export const accountConfigured=(()=>{try{const u=new URL(url);return u.protocol==='https:'&&u.hostname.endsWith('.supabase.co')&&key.startsWith('sb_publishable_')}catch{return false}})();
+let singleton;
+export function accountClient(){if(!accountConfigured||typeof window==='undefined')return null;return singleton??=createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}})}
+const unpack=({data,error})=>{if(error)throw error;return data};
+// Metadata only, paginated. Full JSON is fetched only to display a selected report.
+export async function listReports(client,userId,offset=0,size=40){return unpack(await client.from('vi_reports').select('id,created_at,summary,source_url').eq('user_id',userId).order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+size-1))}
+export async function listComparisons(client,userId,offset=0,size=40){return unpack(await client.from('vi_comparisons').select('id,created_at,report_ids,signature').eq('user_id',userId).order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+size-1))}
+export async function fetchReport(client,userId,id){return fromRow(unpack(await client.from('vi_reports').select('*').eq('user_id',userId).eq('id',id).single()))}
+export async function storeReport(client,userId,entry){return unpack(await client.from('vi_reports').upsert(toRow(userId,entry),{onConflict:'user_id,id'}).select('id,created_at,summary,source_url').single())}
+export async function storeComparison(client,userId,entries){const signature=comparisonSignature(entries);return unpack(await client.from('vi_comparisons').upsert({user_id:userId,signature,report_ids:entries.map(x=>x.id)},{onConflict:'user_id,signature'}).select('id,created_at,report_ids,signature').single())}
+export async function deleteReport(client,userId,id){unpack(await client.from('vi_reports').delete().eq('user_id',userId).eq('id',id))}
+export async function deleteComparison(client,userId,id){unpack(await client.from('vi_comparisons').delete().eq('user_id',userId).eq('id',id))}

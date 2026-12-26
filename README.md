@@ -1,6 +1,5 @@
-# Verific Imobil v5.4.0
+# Verific Imobil v2.1
 
-Current release: account-free. See RELEASE-v5.4.0.md for deployment and validation. Older sections below are historical.
 Next.js property-listing analysis app using OpenAI `gpt-4o-mini`.
 
 ## Setup

@@ -1,6 +1,6 @@
 {
   "name": "verific-imobil",
-  "version": "5.4.0",
+  "version": "5.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -9,6 +9,7 @@
     "test": "node --test tests/*.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "next": "15.5.12",
     "react": "19.1.1",
     "react-dom": "19.1.1"

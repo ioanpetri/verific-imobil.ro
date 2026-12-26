@@ -1,0 +1,15 @@
+# Verific Imobil v4.8 — versiune de publicare
+
+Aplicația din rădăcina acestei arhive este cea de publicat. Dosarul istoric `verific-imobil-export 2`, documentele, testele și notele tehnice sunt păstrate ca arhivă MAIN; acestea nu sunt pagini publice. Nu publica fișierul HTML offline în locul aplicației Next.js: acesta este destinat exclusiv previzualizării.
+
+## Instalare și verificare
+1. Extrage arhiva. Transferă conținutul în rădăcina checkout-ului existent GitHub, pe o ramură de revizuire (nu este necesar un repository nou). Păstrează configurația proprie, fișierele `.env.local` și commiturile anterioare; nu publica secrete.
+2. Rulează `npm ci`, `npm test` și `npm run build`. Verifică `git diff` și `git status`, apoi fă commit pe ramura de revizuire. În Vercel folosește un Preview înainte de merge în `main`.
+3. Verifică că proiectul Vercel utilizează rădăcina aplicației și presetul Next.js. Păstrează `OPENAI_API_KEY` pe server. Cheia nu se include în GitHub sau în frontend. Fără cheie, analiza live nu funcționează.
+4. Pentru conturi: configurează Supabase conform `CONFIGURARE-CONT-v4.8.md`, execută migrarea SQL o singură dată în proiectul destinat aplicației și configurează e-mail OTP. Adaugă `NEXT_PUBLIC_SUPABASE_URL` și `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` în Vercel; acestea trebuie prezente la build. Nu folosi cheia secretă în frontend. Dacă variabilele Supabase lipsesc, aplicația rămâne accesibilă vizitatorilor, dar conturile nu funcționează.
+5. Testează pe Preview o analiză reală, fallback-ul manual, cele patru secțiuni, comparația de maximum trei rapoarte și PDF. Testează OTP real și două conturi diferite, inclusiv restaurarea istoricului pe alt dispozitiv, logout, ștergere, sincronizare și separarea conturilor. Nu folosi date personale reale fără acord.
+6. Înainte de deschiderea către clienți: activează protecție la abuz și limite de trafic pentru ruta publică `/api/analyze`, verifică bugetul și alertele API, limitele de e-mail și monitorizarea erorilor. Verifică dependențele și setările de securitate. Confirmă că prelucrarea datelor, informarea de confidențialitate, termenii, datele operatorului, contactul și procedura de ștergere a contului sunt aprobate și publicate de operator; textul informativ din aplicație nu înlocuiește o politică de confidențialitate completă. Datele de piață sunt cele ale MAIN, cu perioadele afișate explicit; verifică actualitatea și dreptul de utilizare înainte de lansare. Nu prezenta indicele din septembrie 2026 drept valoare live.
+7. După aprobarea Preview, merge în `main` pentru publicare pe proiectul Vercel existent. Păstrează deploymentul anterior disponibil pentru rollback.
+
+## Ce este curățat în interfața publică
+Referințele la MAIN, versiunile de dezvoltare, mesajele de test și diagnosticele HTTP/furnizor nu sunt afișate în paginile clienților. Formatarea explicațiilor interne este exclusiv de prezentare, fără schimbarea rezultatelor sau a formulelor. Rămân explicațiile metodologice și limitele importante ale evaluării. Fără date imobiliare demo în aplicația de producție. Mesajele simulate și datele fictive există exclusiv în HTML-ul offline separat.
