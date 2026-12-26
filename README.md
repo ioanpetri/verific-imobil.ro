@@ -1,3 +1,7 @@
+# Verific Imobil v5.1 Standalone
+
+**Instrucțiunile curente:** [README-v5.1.md](README-v5.1.md). Documentația v5.0 și MAIN este păstrată pentru trasabilitate.
+
 # Verific Imobil v5.0 Standalone
 
 **Configurarea actuală:** [README-STANDALONE.md](README-STANDALONE.md). Nu utiliza pașii OpenAI/Supabase din documentația istorică de mai jos.

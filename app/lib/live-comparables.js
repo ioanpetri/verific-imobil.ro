@@ -1,6 +1,6 @@
 // Server-side only model for comparable sources. No LLM-generated listing facts.
 import {createHash} from 'node:crypto';
-import {MAX_COMPARABLES,validateComparable,comparableAnalysis} from './negotiation.js';
+import {MAX_COMPARABLES,validateComparable,comparableAnalysis,comparableTier} from './negotiation.js';
 const normalize=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
 const ZONES=['Andrei Mureșanu','Bună Ziua','Mănăștur','Gheorgheni','Mărăști','Zorilor','Grigorescu','Borhanci','Florești','Plopilor','Someșeni','Sopor','Baciu','Apahida','Bulgaria','Iris','Centru','Între Lacuri','Europa','Dâmbul Rotund'];
 const months=['ianuarie','februarie','martie','aprilie','mai','iunie','iulie','august','septembrie','octombrie','noiembrie','decembrie'];
@@ -49,4 +49,23 @@ export function selectLiveRows(rows,criteria,subjectUrl,domains,now=new Date()){
  const eligible=comparableAnalysis({area:criteria.area},{confirmed:true,zone:criteria.zone,rooms:criteria.rooms,comparables:filtered.slice(0,MAX_COMPARABLES)},now).rows.filter(r=>r.eligible);
  // Re-rank before clipping: closest sizes, then recency (no price-dependent selection).
  return eligible.sort((a,b)=>Math.abs(a.area-criteria.area)-Math.abs(b.area-criteria.area)||b.date.localeCompare(a.date)).slice(0,MAX_COMPARABLES).map(({id,source,zone,rooms,area,price,year,floor,date,dateKind})=>({id,source,zone,rooms,area,price,year,floor,date,dateKind:dateKind||'updated'}));
+}
+
+// Progressive selection, only in the same municipality. No extrapolation across different localities.
+export function candidateZones(c){return ZONES.filter(z=>criteriaFromInput({zone:z,rooms:c.rooms,area:c.area})?.city===c.city)}
+export function selectProgressiveRows(rows,c,subjectUrl,domains,now=new Date()){
+ const today=Date.parse(now.toISOString().slice(0,10)),subject=listingUrl(subjectUrl,domains),seen=new Set(),fingerprints=new Set();
+ const valid=[];
+ for(const raw of rows){
+  const row=validateComparable(raw);if(!row||!['published','updated'].includes(row.dateKind)||!listingUrl(row.source,domains))continue;
+  const source=listingUrl(row.source,domains),tier=comparableTier(row,c,true);
+  if(!tier||source===subject||seen.has(source)||Date.parse(row.date)>today||today-Date.parse(row.date)>180*86400000)continue;
+  const f=[normalize(row.zone),row.rooms,row.area,row.price,row.year,row.floor].join('|');if(fingerprints.has(f))continue;
+  seen.add(source);fingerprints.add(f);valid.push({...row,source,tier});
+ }
+ const rank={strict:0,area:1,city:2};
+ valid.sort((a,b)=>rank[a.tier]-rank[b.tier]||Math.abs(a.area-c.area)-Math.abs(b.area-c.area)||b.date.localeCompare(a.date));
+ const exact=valid.filter(r=>r.tier==='strict');if(exact.length>=3)return exact.slice(0,MAX_COMPARABLES);
+ const local=valid.filter(r=>r.tier!=='city');if(local.length>=3)return local.slice(0,MAX_COMPARABLES);
+ return valid.slice(0,MAX_COMPARABLES);
 }
