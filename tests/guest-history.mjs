@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {readGuestStorage,writeGuestStorage,saveGuestComparison,compactGuest,safeListingLink,GUEST_KEY,REMEMBER_KEY} from '../app/lib/guest-history.js';
+import {toRow} from '../app/lib/account-model.js';
+const store=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}};
+const records=Array.from({length:35},()=>({id:crypto.randomUUID(),result:{summary:'Raport'},createdAt:'2026-12-25T10:00:00Z'}));
+const workspace={records:records.slice(0,3),selected:records.slice(0,3).map(r=>r.id)};
+test('guest retains same-tab history without opting into durable local storage',()=>{const s=store(),l=store();writeGuestStorage(s,l,workspace,[],false);assert.equal(readGuestStorage(s,l).workspace.records.length,3);assert.equal(l.getItem(GUEST_KEY),null);assert.equal(readGuestStorage(store(),l).workspace.records.length,0)});
+test('opt-in retains history across tabs and opting out removes local snapshot',()=>{const s=store(),l=store();writeGuestStorage(s,l,workspace,[],true);assert.equal(l.getItem(REMEMBER_KEY),'yes');assert.equal(readGuestStorage(store(),l).workspace.records.length,3);writeGuestStorage(s,l,workspace,[],false);assert.equal(l.getItem(GUEST_KEY),null);assert.equal(l.getItem(REMEMBER_KEY),null)});
+test('comparison snapshots deduplicate and remove missing reports on restore',()=>{let c=saveGuestComparison([],records.slice(0,2));c=saveGuestComparison(c,[records[1],records[0]]);assert.equal(c.length,1);const s=store(),l=store();writeGuestStorage(s,l,{records:[records[0]],selected:[]},c,false);assert.equal(readGuestStorage(s,l).comparisons.length,0)});
+test('bounded local history and unsafe source links rejected',()=>{assert.equal(compactGuest({records,selected:[]},[]).workspace.records.length,30);assert.equal(safeListingLink('javascript:alert(1)'),null);assert.equal(safeListingLink('https://example.com/a'),'https://example.com/a');assert.equal(toRow(crypto.randomUUID(),records[0]).created_at,'2026-12-25T10:00:00.000Z')});
+test('blocked storage does not prevent guest analysis',()=>{const bad={getItem(){throw Error()},setItem(){throw Error()},removeItem(){throw Error()}};assert.equal(readGuestStorage(bad,bad).workspace.records.length,0);assert.equal(writeGuestStorage(bad,bad,workspace,[],true).ok,false)});
