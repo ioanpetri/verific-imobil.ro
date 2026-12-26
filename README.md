@@ -1,3 +1,9 @@
+# Verific Imobil v5.0 Standalone
+
+**Configurarea actuală:** [README-STANDALONE.md](README-STANDALONE.md). Nu utiliza pașii OpenAI/Supabase din documentația istorică de mai jos.
+
+---
+
 # Verific Imobil v2.1
 
 Next.js property-listing analysis app using OpenAI `gpt-4o-mini`.
